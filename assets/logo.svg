@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="detectiveGrad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="55%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="glassGrad" x1="12" y1="12" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="#0B1120" stroke="url(#detectiveGrad)" stroke-width="2"/>
+  <circle cx="28" cy="28" r="14" fill="url(#glassGrad)" stroke="url(#detectiveGrad)" stroke-width="3"/>
+  <path d="M21 31L25.5 25.5L29.5 28.5L35 21.5" stroke="#E2E8F0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="21" cy="31" r="1.8" fill="#38BDF8"/>
+  <circle cx="25.5" cy="25.5" r="1.8" fill="#A78BFA"/>
+  <circle cx="29.5" cy="28.5" r="1.8" fill="#818CF8"/>
+  <circle cx="35" cy="21.5" r="2.2" fill="#22D3EE"/>
+  <path d="M38.5 38.5L49 49" stroke="url(#detectiveGrad)" stroke-width="4.2" stroke-linecap="round"/>
+</svg>

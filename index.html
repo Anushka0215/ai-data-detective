@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AI Data Detective — Interactive dark-mode Data Science dashboard for CSV/Excel exploration, automated anomaly detection, visualizations, and conversational data analysis." />
+  <title>AI Data Detective | Intelligent Data Science Workbench</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- SheetJS for client-side Excel (.xlsx/.xls) parsing; CSV works natively offline -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+</head>
+<body>
+  <!-- Ambient Background Glows -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-purple"></div>
+    <div class="ambient-orb orb-blue"></div>
+    <div class="ambient-orb orb-cyan"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- Mobile Header Bar -->
+  <header class="mobile-topbar">
+    <button id="mobileMenuBtn" class="icon-btn" aria-label="Toggle navigation menu" aria-expanded="false">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+    <div class="mobile-brand">
+      <img src="assets/logo.svg" alt="" width="28" height="28" />
+      <span>AI Data Detective</span>
+    </div>
+    <button id="mobileUploadBtn" class="btn btn-sm btn-primary-outline">Upload</button>
+  </header>
+
+  <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside id="sidebar" class="sidebar glass-panel" aria-label="Dashboard Navigation">
+      <div class="sidebar-header">
+        <a href="#overview" class="brand-lockup">
+          <div class="brand-icon">
+            <img src="assets/logo.svg" alt="AI Data Detective Logo" width="38" height="38" />
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">AI Data Detective</span>
+            <span class="brand-subtitle">Telemetry &amp; Insight Lab</span>
+          </div>
+        </a>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close sidebar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Active Dataset Summary Pill -->
+      <div class="active-dataset-card">
+        <div class="dataset-card-top">
+          <span class="status-dot pulse"></span>
+          <span class="dataset-status-label">Active Dataset</span>
+          <span id="sidebarFormatBadge" class="badge badge-accent">CSV</span>
+        </div>
+        <h2 id="sidebarDatasetName" class="dataset-name" title="ecommerce_revenue_2026.csv">ecommerce_revenue_2026.csv</h2>
+        <div class="dataset-meta-grid">
+          <div class="meta-stat">
+            <span class="meta-label">Rows</span>
+            <span id="sidebarRowCount" class="meta-value font-mono">0</span>
+          </div>
+          <div class="meta-stat">
+            <span class="meta-label">Columns</span>
+            <span id="sidebarColCount" class="meta-value font-mono">0</span>
+          </div>
+          <div class="meta-stat">
+            <span class="meta-label">Health</span>
+            <span id="sidebarHealthScore" class="meta-value font-mono text-cyan">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="sidebar-nav" aria-label="Sections">
+        <span class="nav-group-label">Investigation</span>
+        <a href="#overview" class="nav-link active" data-section="overview">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span>Overview</span>
+        </a>
+        <a href="#upload-section" class="nav-link" data-section="upload-section">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>Dataset Upload</span>
+        </a>
+        <a href="#preview-section" class="nav-link" data-section="preview-section">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3h18v18H3z"></path>
+            <path d="M3 9h18"></path>
+            <path d="M9 21V9"></path>
+          </svg>
+          <span>Data Preview</span>
+        </a>
+        <a href="#visualization-section" class="nav-link" data-section="visualization-section">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <span>Visualizations</span>
+        </a>
+
+        <span class="nav-group-label">Intelligence</span>
+        <a href="#insights-section" class="nav-link" data-section="insights-section">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z"></path>
+            <line x1="9" y1="21" x2="15" y2="21"></line>
+          </svg>
+          <span>AI Summary &amp; Insights</span>
+          <span id="insightsCountBadge" class="nav-pill">0</span>
+        </a>
+        <a href="#chat-section" class="nav-link" data-section="chat-section">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>Data Copilot</span>
+        </a>
+        <a href="#export-section" class="nav-link" data-section="export-section">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <polyline points="9 15 12 18 15 15"></polyline>
+          </svg>
+          <span>AI Executive Report</span>
+        </a>
+      </nav>
+
+      <!-- Sample Dataset Switcher -->
+      <div class="sidebar-footer">
+        <div class="sample-switcher">
+          <span class="nav-group-label">Sample Datasets</span>
+          <div class="sample-btn-list">
+            <button class="sample-btn active" data-sample="ecommerce">
+              <span class="sample-dot purple"></span>
+              <span>E-Commerce Sales</span>
+            </button>
+            <button class="sample-btn" data-sample="saas">
+              <span class="sample-dot blue"></span>
+              <span>SaaS Churn Metrics</span>
+            </button>
+            <button class="sample-btn" data-sample="climate">
+              <span class="sample-dot cyan"></span>
+              <span>Sensor Telemetry</span>
+            </button>
+          </div>
+        </div>
+        <div class="engine-status" id="aiEngineStatusBox">
+          <span class="status-dot online" id="aiEngineStatusDot"></span>
+          <span id="aiEngineStatusText">Checking Copilot API...</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="main-content">
+      <!-- Top Hero Header & KPI Overview -->
+      <section id="overview" class="dashboard-section fade-in-up">
+        <div class="topbar-header">
+          <div>
+            <div class="eyebrow">
+              <span class="eyebrow-badge">AI BUSINESS INTELLIGENCE COPILOT</span>
+            </div>
+            <h1 class="page-title">Investigation Workbench</h1>
+            <p class="page-subtitle">Upload CSV or Excel business data to uncover trends, detect anomalies, forecast performance, and ask Data Copilot for plain-English decisions.</p>
+          </div>
+          <div class="topbar-actions">
+            <button id="explainDataBtn" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+              <span>Explain My Data</span>
+            </button>
+            <button id="rescanBtn" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+              <span>Re-run AI Scan</span>
+            </button>
+            <a href="#export-section" class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>AI Report</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- KPI Metrics Grid -->
+        <div class="kpi-grid">
+          <article class="kpi-card glass-panel">
+            <div class="kpi-header">
+              <span class="kpi-label">Total Records</span>
+              <span class="kpi-icon purple-glow">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+              </span>
+            </div>
+            <div id="kpiRows" class="kpi-value font-mono">0</div>
+            <div id="kpiRowsSub" class="kpi-sub">Active observations loaded</div>
+          </article>
+
+          <article class="kpi-card glass-panel">
+            <div class="kpi-header">
+              <span class="kpi-label">Feature Columns</span>
+              <span class="kpi-icon blue-glow">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+              </span>
+            </div>
+            <div id="kpiCols" class="kpi-value font-mono">0</div>
+            <div id="kpiColsSub" class="kpi-sub">0 numeric • 0 categorical</div>
+          </article>
+
+          <article class="kpi-card glass-panel">
+            <div class="kpi-header">
+              <span class="kpi-label">Data Completeness</span>
+              <span class="kpi-icon cyan-glow">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </span>
+            </div>
+            <div id="kpiQuality" class="kpi-value font-mono">0%</div>
+            <div id="kpiQualitySub" class="kpi-sub">0 missing cells detected</div>
+          </article>
+
+          <article class="kpi-card glass-panel">
+            <div class="kpi-header">
+              <span class="kpi-label">Detected Anomalies</span>
+              <span class="kpi-icon violet-glow">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </span>
+            </div>
+            <div id="kpiAnomalies" class="kpi-value font-mono">0</div>
+            <div id="kpiAnomaliesSub" class="kpi-sub">IQR outlier &amp; skew signals</div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== DATASET UPLOAD SECTION ==================== -->
+      <section id="upload-section" class="dashboard-section fade-in-up">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Dataset Ingestion</h2>
+            <p class="section-desc">Drag &amp; drop a local spreadsheet or load a curated sample dataset. All parsing executes in-browser.</p>
+          </div>
+          <div class="format-badges">
+            <span class="badge badge-purple">.CSV</span>
+            <span class="badge badge-blue">.XLSX</span>
+            <span class="badge badge-cyan">.XLS</span>
+          </div>
+        </div>
+
+        <div class="upload-grid">
+          <div id="dropZone" class="drop-zone glass-panel" tabindex="0" role="button" aria-label="Upload CSV or Excel dataset">
+            <input type="file" id="fileInput" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden />
+            <div class="drop-zone-visual">
+              <div class="upload-orbit">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="url(#uploadIconGrad)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <defs>
+                    <linearGradient id="uploadIconGrad" x1="0" y1="0" x2="24" y2="24">
+                      <stop offset="0%" stop-color="#A78BFA" />
+                      <stop offset="100%" stop-color="#38BDF8" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+              </div>
+            </div>
+            <h3 class="drop-title">Drop your CSV or Excel file here</h3>
+            <p class="drop-subtitle">Supports UTF-8 CSV, multi-column Excel workbooks (.xlsx / .xls), up to 50,000 rows</p>
+            <div class="upload-cta-row">
+              <button type="button" id="browseCsvBtn" class="btn btn-primary">
+                <span>Upload CSV</span>
+              </button>
+              <button type="button" id="browseExcelBtn" class="btn btn-secondary">
+                <span>Upload Excel (.xlsx / .xls)</span>
+              </button>
+            </div>
+            <div id="uploadStatusBar" class="upload-status-bar hidden">
+              <span class="spinner"></span>
+              <span id="uploadStatusText">Parsing dataset...</span>
+            </div>
+          </div>
+
+          <div class="schema-card glass-panel">
+            <div class="card-header-row">
+              <h3>Detected Column Schema</h3>
+              <span id="schemaBadge" class="badge badge-neutral font-mono">0 fields</span>
+            </div>
+            <div id="schemaList" class="schema-list">
+              <!-- Populated dynamically by script.js -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== DATA PREVIEW SECTION ==================== -->
+      <section id="preview-section" class="dashboard-section fade-in-up">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Data Preview &amp; Profiler</h2>
+            <p class="section-desc">Search records, sort any column, inspect missing cells, and spot statistical outliers inline.</p>
+          </div>
+          <div class="table-controls">
+            <div class="search-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="search" id="tableSearchInput" placeholder="Filter rows across all columns..." aria-label="Filter table rows" />
+            </div>
+            <select id="rowsPerPageSelect" class="glass-select" aria-label="Rows per page">
+              <option value="8">8 rows</option>
+              <option value="15" selected>15 rows</option>
+              <option value="30">30 rows</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="glass-panel table-wrapper-card">
+          <div class="table-scroll">
+            <table id="dataPreviewTable" class="data-table">
+              <thead id="tableHead"></thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <div id="tablePaginationInfo" class="pagination-info font-mono">Showing 0–0 of 0 rows</div>
+            <div class="pagination-actions">
+              <button id="prevPageBtn" class="btn btn-sm btn-secondary" disabled>Previous</button>
+              <span id="pageIndicator" class="page-indicator font-mono">Page 1 / 1</span>
+              <button id="nextPageBtn" class="btn btn-sm btn-secondary" disabled>Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== DATA VISUALIZATION SECTION ==================== -->
+      <section id="visualization-section" class="dashboard-section fade-in-up">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Interactive Visualizations</h2>
+            <p class="section-desc">Dynamic HiDPI canvas charts rendered directly from your active dataset with hover inspection.</p>
+          </div>
+          <div class="chart-toolbar">
+            <div class="control-group">
+              <label for="chartTypeSelect">Chart</label>
+              <select id="chartTypeSelect" class="glass-select">
+                <option value="bar">Bar Chart</option>
+                <option value="line">Trend Line</option>
+                <option value="scatter">Scatter Plot</option>
+                <option value="donut">Category Share</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="xAxisSelect">X / Group</label>
+              <select id="xAxisSelect" class="glass-select"></select>
+            </div>
+            <div class="control-group">
+              <label for="yAxisSelect">Y / Metric</label>
+              <select id="yAxisSelect" class="glass-select"></select>
+            </div>
+            <div class="control-group">
+              <label for="aggSelect">Aggregate</label>
+              <select id="aggSelect" class="glass-select">
+                <option value="sum">Sum</option>
+                <option value="avg">Average</option>
+                <option value="count">Count</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="viz-grid">
+          <div class="glass-panel chart-card chart-primary">
+            <div class="card-header-row">
+              <div>
+                <h3 id="primaryChartTitle">Metric Overview</h3>
+                <span id="primaryChartSubtitle" class="chart-subtitle">Hover over points or bars to inspect exact values</span>
+              </div>
+              <div class="chart-header-actions">
+                <button id="explainChartBtn" class="btn btn-sm btn-secondary" title="Ask Data Copilot to explain this chart">
+                  <span>Explain Chart</span>
+                </button>
+                <span id="primaryChartBadge" class="badge badge-purple font-mono">BAR</span>
+              </div>
+            </div>
+            <div class="canvas-stage">
+              <canvas id="primaryChartCanvas"></canvas>
+              <div id="primaryChartTooltip" class="chart-tooltip hidden"></div>
+            </div>
+          </div>
+
+          <div class="glass-panel chart-card chart-secondary">
+            <div class="card-header-row">
+              <div>
+                <h3 id="secondaryChartTitle">Numeric Distribution</h3>
+                <span id="secondaryChartSubtitle" class="chart-subtitle">Histogram &amp; spread of selected numeric metric</span>
+              </div>
+              <span class="badge badge-cyan font-mono">HISTOGRAM</span>
+            </div>
+            <div class="canvas-stage">
+              <canvas id="secondaryChartCanvas"></canvas>
+              <div id="secondaryChartTooltip" class="chart-tooltip hidden"></div>
+            </div>
+            <div id="numericStatsStrip" class="stats-strip">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== AI EXECUTIVE BRIEFING (SUMMARY, FORECAST, RECOMMENDATIONS) ==================== -->
+      <section id="ai-copilot-brief" class="dashboard-section fade-in-up">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">AI Business Summary, Forecast &amp; Recommendations</h2>
+            <p class="section-desc">Plain-English executive briefing, anomaly risk context, time-series predictions, and practical next actions.</p>
+          </div>
+          <div class="ai-status-cluster">
+            <span id="aiAnalysisBadge" class="badge badge-purple font-mono">SYNCING</span>
+            <button id="retryAiAnalyzeBtn" class="btn btn-sm btn-secondary hidden">Retry AI</button>
+          </div>
+        </div>
+
+        <div class="copilot-brief-grid">
+          <!-- AI Data Summary + Confidence -->
+          <article class="glass-panel brief-card">
+            <div class="card-header-row">
+              <div class="title-with-spark">
+                <span class="spark-badge">SUMMARY</span>
+                <h3>AI Data Summary</h3>
+              </div>
+              <span id="aiSummarySourceBadge" class="badge badge-neutral font-mono">Ready</span>
+            </div>
+            <div id="aiSummaryLoading" class="ai-loading-state hidden">
+              <span class="spinner"></span>
+              <span>Analyzing business metrics and trends...</span>
+            </div>
+            <div id="aiSummaryError" class="ai-error-banner hidden"></div>
+            <p id="aiSummaryText" class="brief-summary-text">Loading business summary...</p>
+            <div id="aiConfidenceNote" class="confidence-note"></div>
+          </article>
+
+          <!-- Time-Series Forecasting Card -->
+          <article class="glass-panel brief-card">
+            <div class="card-header-row">
+              <div class="title-with-spark">
+                <span class="spark-badge cyan">FORECAST</span>
+                <h3>Trend Prediction</h3>
+              </div>
+              <span class="badge badge-cyan font-mono">PREDICTION</span>
+            </div>
+            <p id="forecastNarrative" class="brief-summary-text">Evaluating time-series columns for forecasting...</p>
+            <div id="forecastList" class="forecast-pills-grid">
+              <!-- Populated dynamically -->
+            </div>
+          </article>
+        </div>
+
+        <!-- AI Business Recommendations -->
+        <div class="glass-panel recommendations-panel">
+          <div class="card-header-row">
+            <div class="title-with-spark">
+              <span class="spark-badge">ACTION</span>
+              <h3>AI Business Recommendations</h3>
+            </div>
+            <span class="chart-subtitle">Practical steps tailored to your current dataset</span>
+          </div>
+          <div id="recommendationsList" class="recommendations-grid">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== AI INSIGHTS & DATA COPILOT SPLIT ==================== -->
+      <div class="intelligence-grid">
+        <!-- AI Insights & Anomaly Detection Section -->
+        <section id="insights-section" class="dashboard-section glass-panel intelligence-panel fade-in-up">
+          <div class="card-header-row wrap-gap">
+            <div>
+              <div class="title-with-spark">
+                <span class="spark-badge">AI</span>
+                <h2 class="section-title">AI Insights &amp; Anomaly Detection</h2>
+              </div>
+              <p class="section-desc">Trends, correlations, and why unusual patterns matter to your business.</p>
+            </div>
+            <div class="filter-pills" role="tablist" aria-label="Filter AI insights">
+              <button class="pill-btn active" data-filter="all">All</button>
+              <button class="pill-btn" data-filter="trend">Trends</button>
+              <button class="pill-btn" data-filter="anomaly">Anomalies</button>
+              <button class="pill-btn" data-filter="correlation">Correlations</button>
+              <button class="pill-btn" data-filter="quality">Quality</button>
+            </div>
+          </div>
+
+          <div id="insightsList" class="insights-list">
+            <!-- Populated dynamically by script.js -->
+          </div>
+        </section>
+
+        <!-- Data Copilot Chat Section -->
+        <section id="chat-section" class="dashboard-section glass-panel intelligence-panel chat-panel fade-in-up">
+          <div class="card-header-row">
+            <div>
+              <div class="title-with-spark">
+                <span class="spark-badge cyan">COPILOT</span>
+                <h2 class="section-title">Data Copilot</h2>
+              </div>
+              <p class="section-desc">Ask natural-language business questions — remembers dataset context across follow-ups.</p>
+            </div>
+            <button id="clearChatBtn" class="btn btn-sm btn-secondary">New Thread</button>
+          </div>
+
+          <div class="quick-prompts" aria-label="Suggested Data Copilot prompts">
+            <button class="prompt-chip" data-prompt="What are the most important trends in my data?">Important trends</button>
+            <button class="prompt-chip" data-prompt="Why did sales decrease?">Why did sales decrease?</button>
+            <button class="prompt-chip" data-prompt="Which category or product is performing best?">Best performer</button>
+            <button class="prompt-chip" data-prompt="Which region has the lowest sales?">Lowest region</button>
+            <button class="prompt-chip" data-prompt="Are there any unusual patterns?">Unusual patterns</button>
+            <button class="prompt-chip" data-prompt="What should I focus on next month?">Next month focus</button>
+            <button class="prompt-chip" data-prompt="Give me a simple summary of this dataset.">Simple summary</button>
+            <button class="prompt-chip" data-prompt="Explain this chart to me.">Explain this chart</button>
+          </div>
+
+          <div id="chatMessages" class="chat-messages" aria-live="polite">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div id="chatTypingIndicator" class="chat-typing hidden">
+            <span class="spinner"></span>
+            <span>Data Copilot is analyzing your dataset...</span>
+          </div>
+
+          <form id="chatForm" class="chat-input-bar">
+            <input type="text" id="chatInput" placeholder="Ask Data Copilot e.g. 'Why did sales decrease?' or 'What should I focus on next month?'" autocomplete="off" required />
+            <button type="submit" id="chatSendBtn" class="btn btn-primary chat-send-btn" aria-label="Send question">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- ==================== EXPORT REPORT SECTION ==================== -->
+      <section id="export-section" class="dashboard-section fade-in-up">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Export Investigation Report</h2>
+            <p class="section-desc">Compile findings, schema telemetry, and cleaned records into stakeholder-ready formats.</p>
+          </div>
+        </div>
+
+        <div class="export-grid">
+          <div class="glass-panel export-config-card">
+            <h3>Report Sections</h3>
+            <p class="muted-text">Choose what to include in your generated Markdown or JSON brief.</p>
+            <div class="checkbox-list">
+              <label class="checkbox-item">
+                <input type="checkbox" id="expIncludeOverview" checked />
+                <span>Executive KPI Summary &amp; Health Score</span>
+              </label>
+              <label class="checkbox-item">
+                <input type="checkbox" id="expIncludeSchema" checked />
+                <span>Column Schema &amp; Numeric Statistics</span>
+              </label>
+              <label class="checkbox-item">
+                <input type="checkbox" id="expIncludeInsights" checked />
+                <span>AI Detective Anomalies &amp; Correlations</span>
+              </label>
+              <label class="checkbox-item">
+                <input type="checkbox" id="expIncludeSample" checked />
+                <span>Top 10 Preview Records</span>
+              </label>
+            </div>
+
+            <div class="export-actions-grid">
+              <button id="generateAiReportBtn" class="btn btn-primary">
+                <span>Generate AI Executive Report</span>
+              </button>
+              <button id="exportMarkdownBtn" class="btn btn-secondary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Download (.md)</span>
+              </button>
+              <button id="exportJsonBtn" class="btn btn-secondary">
+                <span>JSON Profile (.json)</span>
+              </button>
+              <button id="exportCsvBtn" class="btn btn-secondary">
+                <span>Filtered CSV (.csv)</span>
+              </button>
+              <button id="exportPrintBtn" class="btn btn-secondary">
+                <span>Print / PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-panel export-preview-card">
+            <div class="card-header-row">
+              <h3>Live Brief Preview</h3>
+              <button id="copyReportBtn" class="btn btn-sm btn-secondary">Copy Markdown</button>
+            </div>
+            <pre id="reportPreviewBox" class="report-preview font-mono"></pre>
+          </div>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <span>AI Data Detective • Built with Vanilla HTML, CSS &amp; JavaScript</span>
+        <span class="font-mono">100% Client-Side Processing</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Explain My Data / Chart Modal -->
+  <div id="explainModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="explainModalTitle">
+    <div class="modal-card glass-panel">
+      <div class="card-header-row">
+        <div class="title-with-spark">
+          <span class="spark-badge cyan">EXPLAINER</span>
+          <h2 id="explainModalTitle" class="section-title">Explain My Data</h2>
+        </div>
+        <button id="closeExplainModalBtn" class="icon-btn" aria-label="Close explanation modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="explainModalLoading" class="ai-loading-state hidden">
+        <span class="spinner"></span>
+        <span>Translating schema and patterns into plain English...</span>
+      </div>
+      <div id="explainModalBody" class="explain-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

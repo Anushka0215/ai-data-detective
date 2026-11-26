@@ -1,0 +1,21 @@
+{
+  "name": "ai-data-detective",
+  "version": "2.0.0",
+  "description": "AI Data Detective — Business Intelligence Copilot & Exploratory Data Analysis Workbench",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/test-app.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "data-science",
+    "business-intelligence",
+    "ai-copilot",
+    "eda",
+    "vanilla-javascript"
+  ],
+  "license": "MIT"
+}
